@@ -1,0 +1,138 @@
+// Config version.
+version : 1
+
+// Default configuration. The Championship Manager app (championship_manager folder) writes this file for you,
+// but it can also be edited by hand. Restart the server after editing.
+config : {
+
+	// Championship name, used in chat messages.
+	"name" : "AMS2 Mini Championship",
+
+	// Scoring system. "points" is the list of points for P1, P2, P3... ; positions beyond the list score nothing.
+	// Bonuses (0 = disabled):
+	// - pole: points for the fastest qualifier (only when qualifying is part of the format)
+	// - fastest_lap: points for the fastest race lap; fastest_lap_top_n > 0 limits it to drivers finishing in that top N
+	// - lap_led: points for leading at least one lap of the race
+	// - most_laps_led: points for leading the most laps of the race
+	"scoring" : {
+		"id" : "F1_2010",
+		"name" : "Formula 1 (2010-2018, 2025+)",
+		"points" : [ 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 ],
+		"pole" : 0,
+		"fastest_lap" : 0,
+		"fastest_lap_top_n" : 0,
+		"lap_led" : 0,
+		"most_laps_led" : 0,
+	},
+
+	// If false, only drivers classified as "Finished" score position points. Disqualified drivers never score.
+	"points_for_non_finishers" : false,
+
+	// If true, AI drivers are scored and appear in the standings. If false, only human players are ranked and scored.
+	"include_ai" : true,
+
+	// How many lines of race results to broadcast. The championship standings are always broadcast in full.
+	"top_n" : 10,
+
+	// Broadcast options.
+	"broadcast_race_results" : true,
+	"broadcast_standings" : true,
+
+	// Before the post-race broadcast, push the old messages out of the chat. The server cannot delete chat messages,
+	// so this sends clear_chat_lines lines of clear_chat_text, clear_chat_interval_ms apart.
+	"clear_chat_after_race" : true,
+	"clear_chat_lines" : 20,
+	"clear_chat_text" : ".",
+	"clear_chat_interval_ms" : 150,
+
+	// Lock the settings: nobody in the game, not even the host, can change the championship setup. Any change made in
+	// the lobby (or to the next session) is reverted. Settings can then only be changed here / in the manager app.
+	"lock_settings" : true,
+
+	// Send championship status to players when they join.
+	"send_status_on_join" : true,
+
+	// Allow players to type !standings, !round and !help in chat.
+	"chat_commands" : true,
+
+	// No-chat rule: everyone is reminded of it whenever a player joins. A player's first chat message gets a warning,
+	// the second gets them kicked. Chat commands above are still allowed.
+	"no_chat" : false,
+
+	// Let the host type !skip in the lobby to skip the current round without scoring it (host only, lobby only).
+	// Skipping the final round ends the championship with the current standings.
+	"host_skip" : false,
+
+	// Let the host type !skippractice during practice to end it and go on to the next session (host only).
+	"host_skip_practice" : false,
+
+	// Tell everyone in the session when the host role moves to another player, and which host commands they have.
+	"announce_host_change" : true,
+
+	// Milliseconds between consecutive chat lines, so a long table does not flood the chat.
+	"chat_line_interval_ms" : 400,
+
+	// Base setup used for every round (same format as the sms_rotate "default" setup, see UserGuide.pdf).
+	// PracticeLength/QualifyLength are minutes (0 skips the session). QualifyLapLimit: 0 = no lap limit, 3-15 laps.
+	// RaceLength is laps, or minutes when the TIMED_RACE flag is set.
+	"default" : {
+		// GridSize counts players and AI. With FILL_SESSION_WITH_AI the server gives AI the slots above MaxPlayers,
+		// so MaxPlayers must be lower than GridSize for AI to appear. Both only apply from the next session.
+		"GridSize" : 20,
+		"MaxPlayers" : 16,
+		"OpponentDifficulty" : 100,
+
+		"PracticeLength" : 0,
+		"QualifyLength" : 10,
+		"QualifyLapLimit" : 0,
+		"RaceLength" : 10,
+		"RaceExtraLap" : 0,
+
+		"Flags" : "ALLOW_CUSTOM_VEHICLE_SETUP,ABS_ALLOWED,SC_ALLOWED,TCS_ALLOWED,AUTO_START_ENGINE,PIT_SPEED_LIMITER,FILL_SESSION_WITH_AI,WAIT_FOR_RACE_READY_INPUT",
+		"DamageType" : "VISUAL_ONLY",
+		"TireWearType" : "STANDARD",
+		"FuelUsageType" : "STANDARD",
+		// "FULL" or "NONE". The individual penalties below must be set too, PenaltiesType alone leaves them off.
+		"PenaltiesType" : "FULL",
+		"DriveThroughPenalty" : 1,
+		"PitWhiteLinePenalty" : 1,
+		"FullCourseYellows" : 1,
+		// Track limit warnings before a penalty (0 disables track limit penalties).
+		"AllowedCutsBeforePenalty" : 3,
+		// Pit lane speed limit in km/h (40-120, steps of 5).
+		"PitSpeedLimit" : 80,
+		"AllowedViews" : "Any",
+
+		// Pit stops: "Auto" or "Manual".
+		"ManualPitStops" : "Auto",
+
+		// Weather: WeatherSlots 1 with a template ("Clear", "Random", ...) in the slots, or WeatherSlots 0 for real weather.
+		"PracticeWeatherSlots" : 1,
+		"PracticeWeatherSlot1" : "Clear",
+		"PracticeWeatherSlot2" : "Clear",
+		"PracticeWeatherSlot3" : "Clear",
+		"PracticeWeatherSlot4" : "Clear",
+		"QualifyWeatherSlots" : 1,
+		"QualifyWeatherSlot1" : "Clear",
+		"QualifyWeatherSlot2" : "Clear",
+		"QualifyWeatherSlot3" : "Clear",
+		"QualifyWeatherSlot4" : "Clear",
+		"RaceDateHour" : 14,
+		"RaceWeatherSlots" : 1,
+		"RaceWeatherSlot1" : "Clear",
+		"RaceWeatherSlot2" : "Clear",
+		"RaceWeatherSlot3" : "Clear",
+		"RaceWeatherSlot4" : "Clear",
+
+		// F-Ultimate_Gen2 is "Formula Ultimate Hybrid Gen3" in the game.
+		"VehicleClassId" : "F-Ultimate_Gen2",
+	},
+
+	// The rounds, in the order they are raced. Each round is applied on top of "default" and must contain a TrackId.
+	// A round can also override any attribute present in "default" (e.g. a longer RaceLength for one track).
+	"rounds" : [
+		{ "TrackId" : "Interlagos_GP" },
+		{ "TrackId" : "Imola_GP_2018" },
+		{ "TrackId" : "Silverstone_GP" },
+	]
+}

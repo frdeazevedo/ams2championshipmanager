@@ -20,6 +20,11 @@ const LUA_CONFIG_DIR = path.join(SERVER_DIR, 'lua_config');
 const ADDON_CONFIG = path.join(LUA_CONFIG_DIR, 'ams2_championship_config.json');
 const ADDON_DATA = path.join(LUA_CONFIG_DIR, 'ams2_championship_data.json');
 const SETTINGS_FILE = path.join(APP_DIR, 'manager_settings.json');
+// The Lua addon ships with the manager and is installed into the server's lua folder
+const ADDON_NAME = 'ams2_championship';
+const ADDON_SOURCE_DIR = path.join(APP_DIR, 'addon', ADDON_NAME);
+const ADDON_INSTALL_DIR = path.join(SERVER_DIR, 'lua', ADDON_NAME);
+const ADDON_BACKUP_DIR = path.join(APP_DIR, 'addon_backups');
 // Default settings kept in the repository; used when manager_settings.json does not exist yet
 const SETTINGS_EXAMPLE_FILE = path.join(APP_DIR, 'manager_settings-example.json');
 const LOG_DIR = path.join(APP_DIR, 'logs');
@@ -195,7 +200,42 @@ function backupIfForeign(file) {
   log(`Backed up existing ${path.basename(file)} to ${path.basename(backup)}`);
 }
 
+// Copies the addon bundled with the manager into lua/ams2_championship/ when a file there is missing or different.
+// A different file is backed up to addon_backups/<time>/ first. Returns the names of the files installed.
+function installAddon() {
+  if (!fs.existsSync(ADDON_SOURCE_DIR)) return [];
+  const installed = [];
+  let backupDir = null;
+  fs.mkdirSync(ADDON_INSTALL_DIR, { recursive: true });
+  for (const name of fs.readdirSync(ADDON_SOURCE_DIR)) {
+    const src = path.join(ADDON_SOURCE_DIR, name);
+    if (!fs.statSync(src).isFile()) continue;
+    const dest = path.join(ADDON_INSTALL_DIR, name);
+    const wanted = fs.readFileSync(src);
+    if (fs.existsSync(dest)) {
+      const current = fs.readFileSync(dest);
+      if (current.equals(wanted)) continue;
+      if (!backupDir) {
+        backupDir = path.join(ADDON_BACKUP_DIR, new Date().toISOString().replace(/[:.]/g, '-'));
+        fs.mkdirSync(backupDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(backupDir, name), current);
+    }
+    fs.writeFileSync(dest, wanted);
+    installed.push(name);
+  }
+  if (installed.length) {
+    log(`Installed the ${ADDON_NAME} addon into lua/${ADDON_NAME}/ (${installed.join(', ')})` +
+      (backupDir ? `; previous files backed up to ${path.relative(APP_DIR, backupDir).replace(/\\/g, '/')}` : ''));
+  }
+  for (const dep of ['sms_base', 'lib_rotate']) {
+    if (!fs.existsSync(path.join(SERVER_DIR, 'lua', dep))) log(`Warning: lua/${dep}/ is missing. It comes with the dedicated server and the addon needs it.`);
+  }
+  return installed;
+}
+
 function writeServerFiles() {
+  installAddon();
   fs.mkdirSync(LUA_CONFIG_DIR, { recursive: true });
   backupIfForeign(ADDON_CONFIG);
   fs.writeFileSync(ADDON_CONFIG, gen.addonConfigText(state.settings, catalog));
@@ -402,6 +442,9 @@ const server = http.createServer((req, res) => {
   }
   res.writeHead(404); res.end();
 });
+
+// Install or update the addon at startup; a running server keeps the version it loaded until its next start
+try { installAddon(); } catch (e) { log('Could not install the addon: ' + e.message); }
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`AMS2 Championship Manager running at http://127.0.0.1:${PORT}`);

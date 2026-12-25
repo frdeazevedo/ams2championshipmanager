@@ -6,12 +6,55 @@ There are two parts:
 
 | Part | Location | Role |
 |---|---|---|
-| Lua addon | `lua/ams2_championship/` | Runs inside the dedicated server. Sets up each round, scores races, sends chat messages and saves the standings. |
+| Lua addon | `championship_manager/addon/ams2_championship/`, installed by the manager into `lua/ams2_championship/` | Runs inside the dedicated server. Sets up each round, scores races, sends chat messages and saves the standings. |
 | Manager app | `championship_manager/` | Local web page to pick tracks, session lengths and scoring. It starts and stops the server and shows the standings. |
+
+## Installation
+
+### Requirements
+
+- Windows, with the **Automobilista 2 - Dedicated Server** installed. In Steam it is under *Library → Tools*. The default folder is `C:\Program Files (x86)\Steam\steamapps\common\Automobilista 2 - Dedicated Server`.
+- [Node.js](https://nodejs.org) 18 or newer (the LTS version is fine). The manager uses only Node's built-in modules, so there is no `npm install` step.
+
+### Steps
+
+1. **Run the dedicated server once** on its own (`DedicatedServerCmd.exe`) and close it. That makes sure its folders are in place, including `lua/` with the standard addons (`sms_base`, `lib_rotate`) that this addon needs.
+2. **Copy the manager**: put the `championship_manager` folder in the dedicated server folder, next to `DedicatedServerCmd.exe`. The manager finds the server through its parent folder, so it must sit there:
+
+   ```
+   Automobilista 2 - Dedicated Server\
+   ├── DedicatedServerCmd.exe
+   ├── server.cfg
+   ├── lua\
+   │   ├── ams2_championship\   ← the addon, installed by the manager
+   │   ├── lib_rotate\
+   │   └── sms_base\
+   ├── lua_config\
+   └── championship_manager\    ← this app (the addon ships in its addon\ folder)
+   ```
+
+   With git: `git clone <repository URL> championship_manager` from inside the dedicated server folder. The `Program Files` folder needs administrator rights to write to, so run the terminal as administrator, or install the dedicated server somewhere else through Steam.
+3. **Start the manager**: double-click `championship_manager\start_manager.bat`. It checks that Node.js is installed, then opens http://127.0.0.1:8090 in your browser. To use another port, run `node server.js --port <port>` instead.
+
+   At startup the manager installs the Lua addon: it copies `championship_manager\addon\ams2_championship\` into the server's `lua\ams2_championship\` folder. There is nothing to copy by hand.
+
+   The first time, the manager starts from `manager_settings-example.json` (the default settings). Your own settings go to `manager_settings.json` when you click **Save**. That file is personal and ignored by git.
+4. **Save once before starting the server.** The manager rewrites `server.cfg` so that the server loads the addon (it backs up a hand-written `server.cfg` first) and writes the addon configuration to `lua_config\`.
+
+### Letting players in
+
+Players outside your network can only join if they can reach the server's ports (the **Server** tab; the defaults are 8766, 27015 and 27016):
+
+- Allow `DedicatedServerCmd.exe` through Windows Firewall. Windows usually asks the first time the server starts.
+- On your router, forward those ports (TCP and UDP) to the PC running the server.
+
+### Updating
+
+Close the manager and stop the server, replace the `championship_manager` folder with the new version (or `git pull`), then start the manager again. It updates the addon in `lua\ams2_championship\` by itself. Your settings (`manager_settings.json`) and the championship data (`lua_config\ams2_championship_data.json`) are kept.
 
 ## Getting started
 
-1. Install [Node.js](https://nodejs.org) (LTS) if needed.
+1. Install everything as described in [Installation](#installation).
 2. Double-click `start_manager.bat`. Your browser opens http://127.0.0.1:8090.
 3. Set things up across the tabs:
    - **Tracks**: choose the car class, several classes (see [Multiclass championships](#multiclass-championships)) or the vehicle. Then either click tracks to add them as rounds and drag to reorder, or set *Tracks* to *Random draw for every championship* (see [Random tracks](#random-tracks)).
@@ -161,6 +204,8 @@ The server password is never included.
 | `server.cfg` | Manager | Regenerated on save and start. An existing hand-written file is backed up first. |
 | `lua_config/ams2_championship_config.json` | Manager | Addon configuration. Can be edited by hand, but the manager overwrites it on save. |
 | `lua_config/ams2_championship_data.json` | Addon | Standings, round index, history, last champion and the current random draw. |
+| `championship_manager/addon/ams2_championship/` | Repository | The Lua addon. The manager installs it into `lua/ams2_championship/`. |
+| `championship_manager/addon_backups/` | Manager | Earlier addon files, saved before the manager replaces them. Ignored by git. |
 | `championship_manager/lib/report.js` | — | Builds the exported championship report (a self-contained HTML page). |
 | `championship_manager/lib/track_tags.js` | — | Track type rules and the default track types of each car class. Used by the manager and the web page. |
 | `championship_manager/manager_settings.json` | Manager | Your settings in the app. Created on the first save; ignored by git. |
@@ -183,4 +228,5 @@ If you ran a Formula Classic championship, check that the class still has the ca
 
 - The manager binds to 127.0.0.1 only and rejects requests from other sites.
 - Don't enable `sms_rotate` together with this addon. They would fight over the track selection.
-- Steam can update or verify the dedicated server, so back up `lua/ams2_championship/` and `championship_manager/` in case an update ever removes extra files.
+- **The addon's source is `championship_manager/addon/ams2_championship/`.** At startup, and every time it writes the server files (on save and on start), the manager copies any file there that is missing or different into `lua/ams2_championship/`. A file it replaces is first saved to `championship_manager/addon_backups/<time>/`, so to change the addon, edit the copy in `addon/`. A running server keeps the addon it loaded until its next start.
+- Steam can update or verify the dedicated server, so back up `championship_manager/` in case an update ever removes extra files. If `lua/ams2_championship/` goes missing, the manager installs it again at its next start.
