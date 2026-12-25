@@ -1,0 +1,12 @@
+# Personal settings (the repository ships manager_settings-example.json instead)
+manager_settings.json
+
+# Runtime output
+logs/
+node_modules/
+
+# Local Claude Code settings
+.claude/
+
+# Earlier addon files, saved when the manager installs a new version
+addon_backups/

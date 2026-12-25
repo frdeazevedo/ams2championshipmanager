@@ -33,7 +33,12 @@ There are two parts:
    └── championship_manager\    ← this app (the addon ships in its addon\ folder)
    ```
 
-   With git: `git clone <repository URL> championship_manager` from inside the dedicated server folder. The `Program Files` folder needs administrator rights to write to, so run the terminal as administrator, or install the dedicated server somewhere else through Steam.
+   Either way works:
+
+   - **Release zip**: download the latest `championship_manager-<version>.zip` and extract it into the dedicated server folder. It already contains the `championship_manager` folder.
+   - **Git**: `git clone <repository URL> championship_manager` from inside the dedicated server folder.
+
+   The folder name doesn't matter, only where it sits. The `Program Files` folder needs administrator rights to write to, so extract or clone as administrator, or install the dedicated server somewhere else through Steam.
 3. **Start the manager**: double-click `championship_manager\start_manager.bat`. It checks that Node.js is installed, then opens http://127.0.0.1:8090 in your browser. To use another port, run `node server.js --port <port>` instead.
 
    At startup the manager installs the Lua addon: it copies `championship_manager\addon\ams2_championship\` into the server's `lua\ams2_championship\` folder. There is nothing to copy by hand.
@@ -50,7 +55,18 @@ Players outside your network can only join if they can reach the server's ports 
 
 ### Updating
 
-Close the manager and stop the server, replace the `championship_manager` folder with the new version (or `git pull`), then start the manager again. It updates the addon in `lua\ams2_championship\` by itself. Your settings (`manager_settings.json`) and the championship data (`lua_config\ams2_championship_data.json`) are kept.
+Close the manager and stop the server, then get the new version: extract the new release zip over the `championship_manager` folder (replace the files when asked), or run `git pull`. Start the manager again. It updates the addon in `lua\ams2_championship\` by itself. Your settings (`manager_settings.json`) and the championship data (`lua_config\ams2_championship_data.json`) are kept.
+
+### Making a release
+
+There is no build step: the manager uses only Node's built-in modules, and the addon is plain Lua that the manager installs. A release is a zip of the files git tracks. Build it from a tag with `git archive`, not by zipping the folder, so personal files (`manager_settings.json`, `logs/`, `addon_backups/`, `.claude/`) can't get in:
+
+```
+git tag v1.0.0
+git archive --format=zip --prefix=championship_manager/ -o championship_manager-v1.0.0.zip v1.0.0
+```
+
+`--prefix` puts everything in a `championship_manager/` folder, so users can extract the zip straight into the dedicated server folder. Before tagging, commit your changes; `git archive` packs the tagged commit only.
 
 ## Getting started
 
