@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Championship Manager</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #dde1e6;
+    --accent: #c8102e; --accent-text: #ffffff; --ok: #1a7f37; --warn: #9a6700; --err: #cf222e;
+    --chip: #eef0f3; --hover: #f0f2f5; --gold: #b8860b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --panel: #1a1e24; --text: #e6e8eb; --muted: #9aa3ae; --line: #2c323a;
+      --accent: #e5343f; --accent-text: #ffffff; --ok: #3fb950; --warn: #d29922; --err: #f85149;
+      --chip: #242a31; --hover: #222830; --gold: #e3b341;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  h1 span { color: var(--accent); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); }
+  .spacer { flex: 1; }
+  nav { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto; }
+  nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+  nav button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; }
+  .panel p.hint { color: var(--muted); margin: -6px 0 12px; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  label.c { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  input[type=text], input[type=number], input[type=password], select {
+    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 0; }
+  button.btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button.btn:hover { background: var(--hover); }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button.btn.primary:disabled { opacity: .45; cursor: default; }
+  button.btn.danger { color: var(--err); }
+  button.icon { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 4px; font-size: 14px; }
+  button.icon:hover { background: var(--hover); color: var(--text); }
+  .list { border: 1px solid var(--line); border-radius: 6px; max-height: 420px; overflow-y: auto; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--hover); }
+  .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .num { display: inline-flex; justify-content: center; min-width: 26px; padding: 1px 6px; border-radius: 10px; background: var(--chip); font-size: 12px; font-weight: 600; }
+  .rounds .row { cursor: grab; }
+  .rounds .row.dragging { opacity: .4; }
+  .rounds .row.over { box-shadow: inset 0 2px 0 var(--accent); }
+  .empty { padding: 16px; color: var(--muted); text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); border-radius: 12px; padding: 2px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .msgs div { padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+  .msgs .err { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
+  .msgs .warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+  .msgs .ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.r, th.r { text-align: right; }
+  tr.leader td { font-weight: 600; }
+  .champion { display: flex; align-items: center; gap: 12px; }
+  .champion .trophy { font-size: 28px; color: var(--gold); }
+  pre.log { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; max-height: 420px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  .hidden { display: none !important; }
+  .savebar { display: flex; gap: 10px; align-items: center; }
+  .dirty { color: var(--warn); font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+  .tag.misfit { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .row select.tagsel { width: auto; padding: 3px 6px; font-size: 13px; }
+  .row.changed .name { font-weight: 600; }
+  .row.off .name { color: var(--muted); text-decoration: line-through; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><span>AMS2</span> Championship Manager</h1>
+    <span class="status"><span class="dot" id="srvDot"></span><span id="srvText">Checking server...</span></span>
+    <div class="spacer"></div>
+    <div class="savebar">
+      <span class="dirty hidden" id="dirty">Unsaved changes</span>
+      <button class="btn primary" id="saveBtn" disabled>Save</button>
+      <button class="btn" id="startBtn">Start server</button>
+      <button class="btn hidden" id="restartBtn">Restart</button>
+      <button class="btn danger hidden" id="stopBtn">Stop</button>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="tracks" class="active">Tracks</button>
+    <button data-tab="format">Format &amp; rules</button>
+    <button data-tab="scoring">Scoring</button>
+    <button data-tab="standings">Standings</button>
+    <button data-tab="server">Server</button>
+    <button data-tab="log">Log</button>
+  </nav>
+</header>
+
+<main>
+  <div class="msgs" id="msgs"></div>
+
+  <!-- Tracks -->
+  <section data-page="tracks">
+    <div class="panel">
+      <h2>Championship</h2>
+      <div class="fields">
+        <label class="f">Championship name<input type="text" data-bind="championship.name"></label>
+        <label class="f">Cars
+          <select data-bind="championship.car.mode" id="carMode">
+            <option value="class">One vehicle class</option>
+            <option value="multiclass">Several vehicle classes (multiclass)</option>
+            <option value="vehicle">One specific vehicle</option>
+            <option value="any">Any car (players choose)</option>
+          </select>
+        </label>
+        <label class="f" id="classField">Vehicle class<select data-bind="championship.car.vehicleClass" id="classSelect"></select></label>
+        <label class="f hidden" id="vehicleField">Vehicle<select data-bind="championship.car.vehicle" id="vehicleSelect"></select></label>
+        <label class="f">Tracks
+          <select data-bind="championship.trackMode" id="trackMode">
+            <option value="fixed">Fixed list (pick the rounds)</option>
+            <option value="random">Random draw for every championship</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="panel hidden" id="multiclassPanel">
+      <h2>Vehicle classes <span class="num" id="classCount">0</span></h2>
+      <p class="hint">Pick 2 to 10 classes that race together. Every class is scored on its own: positions, points and bonuses count within the class, and each class has its own standings and its own champion. Changing the classes starts a new championship.</p>
+      <div class="grid2">
+        <div>
+          <input type="text" id="classSearch" placeholder="Search classes..." style="margin-bottom:8px">
+          <div class="list" id="classPickList" style="max-height:300px"></div>
+        </div>
+        <div>
+          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">In this championship (the first is the server's main class)</div>
+          <div class="list" id="classChosenList" style="max-height:300px"></div>
+        </div>
+      </div>
+    </div>
+    <div id="randomPanels" class="hidden">
+      <div class="panel">
+        <h2>Random tracks</h2>
+        <p class="hint">Every championship draws this many different tracks from the pool below. When the final round is over, the server draws again. The new championship can reuse tracks from the last one, but never uses a track twice.</p>
+        <div class="fields">
+          <label class="f">Number of rounds<input type="number" min="1" max="50" data-bind="championship.random.count" data-num></label>
+        </div>
+        <div style="margin-top:14px">
+          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Track types these cars race on <span id="typesSource"></span></div>
+          <div class="chips" id="typeChecks" style="gap:18px"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <h2>Track pool <span class="num" id="poolCount">0</span></h2>
+          <p class="hint">Tracks of the allowed types with room for the grid size. Untick a track to leave it out of every draw.</p>
+          <input type="text" id="poolSearch" placeholder="Search tracks..." style="margin-bottom:8px">
+          <div class="list" id="poolList"></div>
+        </div>
+        <div class="panel">
+          <h2>Current draw</h2>
+          <p class="hint" id="drawHint"></p>
+          <div class="list" id="drawList"></div>
+          <button class="btn" id="redrawBtn" style="margin-top:10px">Draw new tracks now</button>
+          <p class="hint" style="margin:8px 0 0">Starts a new championship: points are cleared. The server must be stopped.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid2" id="fixedPanels">
+      <div class="panel">
+        <h2>Available tracks</h2>
+        <p class="hint">Click a track to add it as the next round. The number is the track's grid size. Tracks the cars aren't meant for are marked.</p>
+        <input type="text" id="trackSearch" placeholder="Search tracks..." style="margin-bottom:8px">
+        <div class="list" id="trackList"></div>
+      </div>
+      <div class="panel">
+        <h2>Rounds <span class="num" id="roundCount">0</span></h2>
+        <p class="hint">Raced top to bottom. Drag to reorder, or use the arrows.</p>
+        <div class="list rounds" id="roundList"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <details id="tagsDetails">
+        <summary style="cursor:pointer;font-weight:600;font-size:15px">Track types</summary>
+        <p class="hint" style="margin:8px 0 12px">The server doesn't say what kind of track each layout is, so the type is guessed from the track name (for example *_RX is rallycross, *_STT is a stadium track). Change any track here; changed types are marked.</p>
+        <input type="text" id="tagSearch" placeholder="Search tracks..." style="margin-bottom:8px">
+        <div class="list" id="tagList"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Format & rules -->
+  <section data-page="format" class="hidden">
+    <div class="panel">
+      <h2>Session lengths</h2>
+      <p class="hint">Set a length to 0 to skip that session. Without qualifying there is no pole position bonus.</p>
+      <div class="fields">
+        <label class="f">Practice (minutes)<input type="number" min="0" max="300" data-bind="championship.sessions.practice" data-num></label>
+        <label class="f">Qualifying (minutes)<input type="number" min="0" max="300" data-bind="championship.sessions.qualify" data-num></label>
+        <label class="f">Qualifying lap limit
+          <select data-bind="championship.sessions.qualifyLapLimit" data-num id="qLapLimit"></select>
+        </label>
+        <label class="f">Race limited by
+          <select data-bind="championship.sessions.raceType" id="raceType">
+            <option value="laps">Laps</option>
+            <option value="time">Time</option>
+          </select>
+        </label>
+        <label class="f"><span id="raceLenLabel">Race length (laps)</span><input type="number" min="1" max="999" data-bind="championship.sessions.raceLength" data-num></label>
+        <label class="c" id="extraLapField" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-bind="championship.sessions.raceExtraLap"> Extra lap after time expires</label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Grid</h2>
+      <div class="fields">
+        <label class="f">Grid size (players + AI)<input type="number" min="1" max="32" data-bind="championship.grid.size" data-num></label>
+        <label class="f">Max human players<input type="number" min="1" max="32" data-bind="server.maxPlayers" data-num></label>
+        <label class="f">AI difficulty (80-120)<input type="number" min="80" max="120" data-bind="championship.grid.aiDifficulty" data-num></label>
+        <label class="c" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-bind="championship.grid.fillWithAI"> Fill empty grid slots with AI</label>
+      </div>
+      <p class="hint" id="aiSlotsHint"></p>
+    </div>
+    <div class="panel">
+      <h2>Rules &amp; conditions</h2>
+      <div class="fields">
+        <label class="f">Damage<select data-bind="championship.rules.damage" data-enum="damage"></select></label>
+        <label class="f">Tire wear<select data-bind="championship.rules.tireWear" data-enum="tire_wear"></select></label>
+        <label class="f">Fuel usage<select data-bind="championship.rules.fuelUsage" data-enum="fuel_usage"></select></label>
+        <label class="f">Penalties<select data-bind="championship.rules.penalties" data-enum="penalties"></select></label>
+        <label class="f">Track limit warnings (0-5)<input type="number" min="0" max="5" data-bind="championship.rules.trackLimitWarnings" data-num></label>
+        <label class="f">Pit speed limit (40-120 km/h)<input type="number" min="40" max="120" step="5" data-bind="championship.rules.pitSpeedLimit" data-num></label>
+        <label class="f">Weather
+          <select data-bind="championship.rules.weather">
+            <option value="Clear">Clear</option>
+            <option value="Random">Random</option>
+            <option value="Real">Real weather</option>
+          </select>
+        </label>
+        <label class="f">Pit stops
+          <select data-bind="championship.rules.pitControl">
+            <option value="Auto">Automatic</option>
+            <option value="Manual">Manual</option>
+          </select>
+        </label>
+        <label class="f">Race start after qualifying
+          <select data-bind="championship.rules.raceStart">
+            <option value="Wait">2-minute wait</option>
+            <option value="Immediate">Immediately</option>
+          </select>
+        </label>
+        <label class="f">Race start hour (0-23)<input type="number" min="0" max="23" data-bind="championship.rules.hour" data-num></label>
+      </div>
+      <div class="chips" style="margin-top:14px;gap:18px">
+        <label class="c"><input type="checkbox" data-bind="championship.rules.abs"> ABS allowed</label>
+        <label class="c"><input type="checkbox" data-bind="championship.rules.tcs"> Traction control allowed</label>
+        <label class="c"><input type="checkbox" data-bind="championship.rules.sc"> Stability control allowed</label>
+        <label class="c"><input type="checkbox" data-bind="championship.rules.customSetups"> Custom car setups allowed</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scoring -->
+  <section data-page="scoring" class="hidden">
+    <div class="panel">
+      <h2>Scoring system</h2>
+      <p class="hint">Changing the tracks, the scoring or the classes of a multiclass championship starts a new championship the next time the server starts. In a multiclass championship, points go by position within each class.</p>
+      <div class="fields">
+        <label class="f" style="grid-column: span 2">Preset<select id="scoringPreset"></select></label>
+      </div>
+      <div style="margin-top:14px">
+        <div class="hint" style="color:var(--muted);font-size:13px;margin-bottom:6px">Points by finishing position</div>
+        <div class="chips" id="pointsChips"></div>
+      </div>
+      <div id="customPoints" class="hidden" style="margin-top:12px">
+        <label class="f">Points for P1, P2, P3... (comma separated)<input type="text" id="customPointsInput" placeholder="25, 18, 15, 12, 10, 8, 6, 4, 2, 1"></label>
+      </div>
+      <h2 style="margin-top:18px">Bonus points</h2>
+      <div class="fields">
+        <label class="f">Pole position<input type="number" min="0" step="any" data-bind="championship.scoring.pole" data-num data-scoring></label>
+        <label class="f">Fastest race lap<input type="number" min="0" step="any" data-bind="championship.scoring.fastest_lap" data-num data-scoring></label>
+        <label class="f">...only if finishing in top (0 = any)<input type="number" min="0" data-bind="championship.scoring.fastest_lap_top_n" data-num data-scoring></label>
+        <label class="f">Leading at least one lap<input type="number" min="0" step="any" data-bind="championship.scoring.lap_led" data-num data-scoring></label>
+        <label class="f">Leading the most laps<input type="number" min="0" step="any" data-bind="championship.scoring.most_laps_led" data-num data-scoring></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Classification &amp; broadcasts</h2>
+      <div class="fields">
+        <label class="f">Race result lines to broadcast<input type="number" min="1" max="32" data-bind="championship.options.top_n" data-num></label>
+        <label class="f">Lines used to clear the chat<input type="number" min="1" max="50" data-bind="championship.options.clear_chat_lines" data-num></label>
+        <label class="f">Text of each clearing line<input type="text" maxlength="20" data-bind="championship.options.clear_chat_text"></label>
+      </div>
+      <p class="hint">The server can't delete chat messages. To clear the chat after a race, it sends these lines first and pushes the old messages out of view. Use a single space if the game shows blank lines.</p>
+      <div style="display:grid;gap:10px;margin-top:14px">
+        <label class="c"><input type="checkbox" data-bind="championship.options.include_ai"> Score AI drivers (they appear in the standings)</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.points_for_non_finishers"> Award position points to drivers who did not finish</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.clear_chat_after_race"> Clear the chat when a race ends, before the broadcast</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.broadcast_race_results"> Broadcast race results after each race</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.broadcast_standings"> Broadcast the whole championship ranking after each race</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.send_status_on_join"> Tell joining players the round and the leader</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.chat_commands"> Chat commands (!standings, !round, !champions, !help)</label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Champion rewards</h2>
+      <p class="hint">Every champion goes into the hall of fame (players see it with !champions). It is kept when a new championship starts or the championship is reset; clear it on the Standings tab.</p>
+      <div style="display:grid;gap:10px">
+        <label class="c"><input type="checkbox" data-bind="championship.options.champion_tag"> Mark the reigning champion in results and standings: [C], or [3xC] for 3 titles</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.announce_champions"> Tell everyone when the reigning champion or a former champion joins</label>
+        <label class="c"><input type="checkbox" data-bind="championship.options.rookie_award"> Name a rookie of the championship: the best-placed player in their first championship</label>
+      </div>
+      <p class="hint" style="margin:10px 0 0">Rookies are counted from the first championship that starts after this version is installed. Players who raced only before that may still count as rookies once.</p>
+    </div>
+  </section>
+
+  <!-- Standings -->
+  <section data-page="standings" class="hidden">
+    <div class="panel hidden" id="championPanel">
+      <div class="champion"><span class="trophy">&#127942;</span><div id="championText"></div></div>
+    </div>
+    <div class="panel">
+      <h2 id="standingsTitle">Standings</h2>
+      <div id="standings"></div>
+    </div>
+    <div class="panel">
+      <h2>Export report</h2>
+      <p class="hint">Download a styled web page (.html) with the standings, a podium, every race result and the format, rules and scoring used. It opens in any browser and can be shared or printed.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn primary" id="exportCurrentBtn">Export current championship</button>
+        <button class="btn" id="exportLastBtn" disabled>Export last finished championship</button>
+        <span class="hint" id="exportLastHint" style="margin:0"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Hall of fame</h2>
+      <div id="hallOfFame"></div>
+      <p class="hint" style="margin:12px 0 8px">Clearing removes every champion and the reigning champion's title. The current championship, its points and the player careers (used for rookies) are kept. The server must be stopped; a backup of the data file is made first.</p>
+      <button class="btn danger" id="clearHofBtn">Clear hall of fame</button>
+    </div>
+    <div class="panel">
+      <h2>Completed rounds</h2>
+      <div id="history"></div>
+    </div>
+    <div class="panel">
+      <h2>Reset</h2>
+      <p class="hint">Clears all points and starts again from round 1. With random tracks, new tracks are drawn too. The server must be stopped.</p>
+      <button class="btn danger" id="resetBtn">Reset championship</button>
+    </div>
+  </section>
+
+  <!-- Server -->
+  <section data-page="server" class="hidden">
+    <div class="panel">
+      <h2>Dedicated server</h2>
+      <p class="hint">Saved into server.cfg. Players find the server by this name in the game's server browser.</p>
+      <div class="fields">
+        <label class="f">Server name<input type="text" data-bind="server.name"></label>
+        <label class="f">Password (empty = public)<input type="password" data-bind="server.password" autocomplete="new-password"></label>
+        <label class="f">Host port<input type="number" data-bind="server.hostPort" data-num></label>
+        <label class="f">Steam port<input type="number" data-bind="server.steamPort" data-num></label>
+        <label class="f">Query port<input type="number" data-bind="server.queryPort" data-num></label>
+      </div>
+      <label class="c" style="margin-top:14px"><input type="checkbox" data-bind="server.secure"> Steam authentication (VAC check)</label>
+      <label class="c" style="margin-top:10px"><input type="checkbox" data-bind="championship.options.lock_settings"> Lock all settings in the lobby: nobody in the game, not even the host, can change them</label>
+      <p class="hint">Settings can then only be changed here. The game already greys out the host's lobby settings because the server controls the setup; with this lock on, any change that still gets through is undone straight away.</p>
+      <label class="c" style="margin-top:10px"><input type="checkbox" data-bind="championship.options.no_chat"> Enforce a no-chat rule: a player's first chat message gets a warning, the second gets them kicked</label>
+      <p class="hint">The server can't switch chat off, so this enforces it instead. Every time a player joins, everyone is reminded of the rule. Warnings apply to everyone, the host included, and are remembered until the server restarts, so leaving and rejoining doesn't earn a second warning. With chat commands on, !standings, !round, !champions and !help are still allowed.</p>
+      <label class="c" style="margin-top:10px"><input type="checkbox" data-bind="championship.options.host_skip"> Let the host skip the current round with !skip (lobby only)</label>
+      <p class="hint">Only the host can use it, and only in the lobby. The round isn't scored, the lobby switches to the next round's track, and everyone is told. Skipping the final round ends the championship with the current standings. !skip is never counted as chat by the no-chat rule.</p>
+      <label class="c" style="margin-top:10px"><input type="checkbox" data-bind="championship.options.host_skip_practice"> Let the host skip practice with !skippractice</label>
+      <p class="hint">Only the host can use it, and only while practice is running. Practice ends and the server moves on to qualifying (or the race if qualifying is off), and everyone is told. !skippractice is never counted as chat by the no-chat rule.</p>
+      <label class="c" style="margin-top:10px"><input type="checkbox" data-bind="championship.options.announce_host_change"> Announce host changes to everyone in the session</label>
+      <p class="hint">Nobody can pick the host: when the host leaves, the game gives the role to another player. Everyone is then told who the new host is, and which host commands (!skip, !skippractice) are turned on.</p>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section data-page="log" class="hidden">
+    <div class="panel">
+      <h2>Server log</h2>
+      <pre class="log" id="log">No output yet.</pre>
+    </div>
+  </section>
+</main>
+
+<script src="/track_tags.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let catalog, scoringSystems, settings, savedJson, lastState;
+
+const pretty = (name) => name.replace(/_/g, ' ');
+const get = (obj, path) => path.split('.').reduce((o, k) => o[k], obj);
+const set = (obj, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], obj)[last] = v; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtPts = (p) => Number.isInteger(p) ? String(p) : p.toFixed(1);
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+function showMessages(errors = [], warnings = [], ok = '') {
+  $('#msgs').innerHTML = errors.map((e) => `<div class="err">${esc(e)}</div>`).join('') +
+    warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('') + (ok ? `<div class="ok">${esc(ok)}</div>` : '');
+}
+
+// ---- Tabs
+$('#tabs').addEventListener('click', (e) => {
+  const tab = e.target.dataset.tab;
+  if (!tab) return;
+  $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  $$('section[data-page]').forEach((s) => s.classList.toggle('hidden', s.dataset.page !== tab));
+  if (tab === 'log') refreshLog();
+});
+
+// ---- Binding
+function fillSelects() {
+  $('#classSelect').innerHTML = [...catalog.vehicle_classes].sort((a, b) => a.translated_name.localeCompare(b.translated_name))
+    .map((c) => `<option value="${esc(c.name)}">${esc(c.translated_name)}</option>`).join('');
+  const byClass = {};
+  for (const v of catalog.vehicles) (byClass[v.class] ||= []).push(v);
+  const className = Object.fromEntries(catalog.vehicle_classes.map((c) => [c.name, c.translated_name]));
+  $('#vehicleSelect').innerHTML = Object.keys(byClass).sort((a, b) => (className[a] || a).localeCompare(className[b] || b))
+    .map((cls) => `<optgroup label="${esc(className[cls] || cls)}">${byClass[cls].sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('')}</optgroup>`).join('');
+  for (const sel of $$('select[data-enum]')) {
+    sel.innerHTML = Object.keys(catalog.enums[sel.dataset.enum]).map((k) => `<option value="${esc(k)}">${esc(pretty(k).replace('PERFORMANCEIMPACTING', 'PERFORMANCE IMPACTING'))}</option>`).join('');
+  }
+  $('#qLapLimit').innerHTML = '<option value="0">No lap limit</option>' + Array.from({ length: 13 }, (_, i) => `<option value="${i + 3}">${i + 3} laps</option>`).join('');
+  $('#scoringPreset').innerHTML = scoringSystems.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+}
+
+function loadBindings() {
+  for (const el of $$('[data-bind]')) {
+    const v = get(settings, el.dataset.bind);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  }
+}
+
+document.addEventListener('input', onInput);
+document.addEventListener('change', onInput);
+function onInput(e) {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.bind) return;
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.num !== undefined) v = el.value === '' ? 0 : Number(el.value);
+  set(settings, el.dataset.bind, v);
+  if (el.dataset.scoring !== undefined) markCustomScoring();
+  renderDynamic();
+  markDirty();
+}
+
+// ---- Multiclass
+const MAX_CLASSES = 10;
+const classLabel = (name) => (catalog.vehicle_classes.find((x) => x.name === name) || { translated_name: name }).translated_name;
+function renderMulticlass() {
+  const car = settings.championship.car;
+  const multi = car.mode === 'multiclass';
+  $('#multiclassPanel').classList.toggle('hidden', !multi);
+  if (!multi) return;
+  const chosen = car.vehicleClasses;
+  const full = chosen.length >= MAX_CLASSES;
+  $('#classCount').textContent = `${chosen.length} / ${MAX_CLASSES}`;
+  const q = $('#classSearch').value.trim().toLowerCase();
+  const list = [...catalog.vehicle_classes].sort((a, b) => a.translated_name.localeCompare(b.translated_name))
+    .filter((c) => !chosen.includes(c.name) && (!q || c.translated_name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)));
+  $('#classPickList').innerHTML = full ? '<div class="empty">10 classes picked: that is the server\'s limit. Remove one to add another.</div>'
+    : list.length ? list.map((c) => `<div class="row" data-addclass="${esc(c.name)}" style="cursor:pointer" title="Add ${esc(c.translated_name)}">
+      <span class="name">${esc(c.translated_name)}</span><span class="meta">${esc(T.classTrackTypes(c.name).map(typeLabel).join(', '))}</span><button class="icon" tabindex="-1">+</button></div>`).join('')
+    : '<div class="empty">No classes match.</div>';
+  $('#classChosenList').innerHTML = chosen.length ? chosen.map((name, i) => `
+    <div class="row" data-ci="${i}">
+      <span class="num">${i + 1}</span><span class="name">${esc(classLabel(name))}${i === 0 ? ' <span class="tag">main</span>' : ''}</span>
+      <button class="icon" data-cmove="-1" title="Move up" ${i === 0 ? 'disabled' : ''}>&#9650;</button>
+      <button class="icon" data-cmove="1" title="Move down" ${i === chosen.length - 1 ? 'disabled' : ''}>&#9660;</button>
+      <button class="icon" data-cremove title="Remove">&#10005;</button>
+    </div>`).join('') : '<div class="empty">No classes yet. Add them from the list.</div>';
+}
+$('#classSearch').addEventListener('input', renderMulticlass);
+$('#classPickList').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-addclass]');
+  const chosen = settings.championship.car.vehicleClasses;
+  if (!row || chosen.length >= MAX_CLASSES || chosen.includes(row.dataset.addclass)) return;
+  chosen.push(row.dataset.addclass);
+  renderDynamic(); markDirty();
+});
+$('#classChosenList').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-ci]');
+  if (!row) return;
+  const i = Number(row.dataset.ci), chosen = settings.championship.car.vehicleClasses;
+  if (e.target.dataset.cremove !== undefined) chosen.splice(i, 1);
+  else if (e.target.dataset.cmove) {
+    const j = i + Number(e.target.dataset.cmove);
+    if (j < 0 || j >= chosen.length) return;
+    [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+  } else return;
+  renderDynamic(); markDirty();
+});
+// Switching to multiclass starts from the class picked so far. Runs before the data-bind handler on document,
+// which then stores the mode and re-renders.
+$('#carMode').addEventListener('change', (e) => {
+  const car = settings.championship.car;
+  if (e.target.value === 'multiclass' && !car.vehicleClasses.length && car.vehicleClass) car.vehicleClasses.push(car.vehicleClass);
+});
+
+// ---- Track types
+const T = window.TrackTags;
+const typeLabel = (id) => (T.TRACK_TYPES.find((t) => t.id === id) || { label: id }).label;
+const typeOf = (name) => T.trackType(name, settings.trackTags);
+const allowedTypes = () => T.allowedTrackTypes(settings.championship, catalog);
+const typeTag = (name, allowed) => {
+  const type = typeOf(name);
+  const misfit = !allowed.includes(type);
+  return `<span class="tag${misfit ? ' misfit' : ''}" ${misfit ? 'title="Not meant for these cars"' : ''}>${esc(typeLabel(type))}</span>`;
+};
+const matches = (name, q) => !q || pretty(name).toLowerCase().includes(q);
+
+// ---- Tracks
+function renderTracks() {
+  const q = $('#trackSearch').value.trim().toLowerCase();
+  const allowed = allowedTypes();
+  const tracks = catalog.tracks.filter((t) => matches(t.name, q)).sort((a, b) => a.name.localeCompare(b.name));
+  $('#trackList').innerHTML = tracks.length ? tracks.map((t) => {
+    const small = t.gridsize < settings.championship.grid.size;
+    return `<div class="row" data-add="${esc(t.name)}" style="cursor:pointer" title="Add ${esc(pretty(t.name))}">
+      <span class="name">${esc(pretty(t.name))}</span>${typeTag(t.name, allowed)}<span class="meta" ${small ? 'style="color:var(--warn)" title="Smaller than the grid size"' : ''}>${t.gridsize}</span><button class="icon" tabindex="-1">+</button></div>`;
+  }).join('') : '<div class="empty">No tracks match.</div>';
+}
+
+// ---- Random tracks
+function renderRandom() {
+  const c = settings.championship;
+  const random = c.trackMode === 'random';
+  $('#randomPanels').classList.toggle('hidden', !random);
+  $('#fixedPanels').classList.toggle('hidden', random);
+  if (!random) return;
+
+  const classes = T.championshipClasses(c, catalog);
+  const clsName = classes.length ? classes.map(classLabel).join(' + ') : null;
+  const allowed = allowedTypes();
+  const custom = Array.isArray(c.random.trackTypes) && c.random.trackTypes.length;
+  $('#typesSource').innerHTML = custom
+    ? `(your choice) <button class="icon" id="typesDefault" style="font-size:13px;text-decoration:underline">use the ${esc(clsName || 'default')} default</button>`
+    : `(default for ${esc(clsName || 'any car')}${classes.length > 1 ? ': the types every class races on' : ''})`;
+  $('#typeChecks').innerHTML = T.TRACK_TYPES.map((t) => `<label class="c"><input type="checkbox" data-type="${t.id}" ${allowed.includes(t.id) ? 'checked' : ''}> ${esc(t.label)}</label>`).join('');
+
+  // Pool: tracks of the allowed types with room for the grid; excluded ones stay listed so they can be ticked again
+  const excluded = new Set(c.random.excluded);
+  const fits = catalog.tracks.filter((t) => allowed.includes(typeOf(t.name)) && t.gridsize >= c.grid.size).sort((a, b) => a.name.localeCompare(b.name));
+  const q = $('#poolSearch').value.trim().toLowerCase();
+  const shown = fits.filter((t) => matches(t.name, q));
+  $('#poolCount').textContent = fits.filter((t) => !excluded.has(t.name)).length;
+  $('#poolList').innerHTML = shown.length ? shown.map((t) => `
+    <label class="row${excluded.has(t.name) ? ' off' : ''}" style="cursor:pointer"><input type="checkbox" data-pool="${esc(t.name)}" ${excluded.has(t.name) ? '' : 'checked'}>
+      <span class="name">${esc(pretty(t.name))}</span><span class="tag">${esc(typeLabel(typeOf(t.name)))}</span><span class="meta">${t.gridsize}</span></label>`).join('')
+    : `<div class="empty">${fits.length ? 'No tracks match.' : 'No tracks fit. Allow more track types or lower the grid size.'}</div>`;
+  renderDraw();
+}
+
+function renderDraw() {
+  if (settings.championship.trackMode !== 'random' || !lastState) return;
+  const saved = savedJson ? JSON.parse(savedJson).championship : null;
+  const ch = lastState.championship || {};
+  const draw = saved && saved.trackMode === 'random' && !lastState.pendingReset ? ch.tracks : null;
+  const unsaved = JSON.stringify(settings) !== savedJson;
+  $('#drawHint').textContent = draw
+    ? `Round ${ch.round} of ${draw.length} is next.` + (unsaved ? ' Save first: changes to the pool or the number of rounds start a new championship with a new draw.' : '')
+    : unsaved ? 'Save, then start the server: the tracks are drawn when the championship starts.'
+    : 'Nothing drawn yet. The tracks are drawn when the server starts, or now with the button below.';
+  $('#drawList').innerHTML = draw ? draw.map((name, i) => `<div class="row"><span class="num">${i + 1}</span><span class="name">${esc(pretty(name))}${i + 1 < ch.round ? ' <span class="tag">done</span>' : ''}</span></div>`).join('')
+    : '<div class="empty">No draw yet.</div>';
+  $('#redrawBtn').disabled = lastState.server.running;
+}
+
+$('#typeChecks').addEventListener('change', (e) => {
+  const type = e.target.dataset.type;
+  if (!type) return;
+  const c = settings.championship;
+  let list = allowedTypes().filter((t) => t !== type);
+  if (e.target.checked) list.push(type);
+  list = T.TYPE_IDS.filter((t) => list.includes(t));
+  // Back to the class default when it matches, so changing the class later picks the new default
+  const def = T.defaultTrackTypes(c, catalog);
+  c.random.trackTypes = JSON.stringify(list) === JSON.stringify(T.TYPE_IDS.filter((t) => def.includes(t))) ? null : list;
+  renderDynamic(); markDirty();
+});
+$('#typesSource').addEventListener('click', (e) => {
+  if (e.target.id !== 'typesDefault') return;
+  settings.championship.random.trackTypes = null;
+  renderDynamic(); markDirty();
+});
+$('#poolSearch').addEventListener('input', renderRandom);
+$('#poolList').addEventListener('change', (e) => {
+  const name = e.target.dataset.pool;
+  if (!name) return;
+  const r = settings.championship.random;
+  r.excluded = r.excluded.filter((n) => n !== name);
+  if (!e.target.checked) r.excluded.push(name);
+  r.excluded.sort();
+  renderRandom(); markDirty();
+});
+$('#redrawBtn').addEventListener('click', async () => {
+  if (JSON.stringify(settings) !== savedJson) { showMessages(['Save your changes first.']); return; }
+  if (!confirm('Draw new tracks? This starts a new championship and clears all points.')) return;
+  const r = await api('/api/championship/reset', {});
+  if (!r.ok) showMessages(r.errors); else showMessages([], [], 'New tracks drawn. A new championship starts with them.');
+  refreshState();
+});
+
+// ---- Track type editor
+function renderTagList() {
+  if (!$('#tagsDetails').open) return;
+  const q = $('#tagSearch').value.trim().toLowerCase();
+  const tracks = catalog.tracks.filter((t) => matches(t.name, q)).sort((a, b) => a.name.localeCompare(b.name));
+  $('#tagList').innerHTML = tracks.length ? tracks.map((t) => {
+    const type = typeOf(t.name), changed = type !== T.defaultTrackType(t.name);
+    return `<div class="row${changed ? ' changed' : ''}"><span class="name">${esc(pretty(t.name))}</span>
+      ${changed ? `<span class="meta">guessed: ${esc(typeLabel(T.defaultTrackType(t.name)))}</span>` : ''}
+      <select class="tagsel" data-tag="${esc(t.name)}">${T.TRACK_TYPES.map((x) => `<option value="${x.id}" ${x.id === type ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>`;
+  }).join('') : '<div class="empty">No tracks match.</div>';
+}
+$('#tagsDetails').addEventListener('toggle', renderTagList);
+$('#tagSearch').addEventListener('input', renderTagList);
+$('#tagList').addEventListener('change', (e) => {
+  const name = e.target.dataset.tag;
+  if (!name) return;
+  settings.trackTags ||= {};
+  if (e.target.value === T.defaultTrackType(name)) delete settings.trackTags[name]; else settings.trackTags[name] = e.target.value;
+  renderTagList(); renderDynamic(); markDirty();
+});
+$('#trackSearch').addEventListener('input', renderTracks);
+$('#trackList').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-add]');
+  if (!row) return;
+  settings.championship.rounds.push(row.dataset.add);
+  renderRounds(); markDirty();
+});
+
+function renderRounds() {
+  const rounds = settings.championship.rounds;
+  const sizes = Object.fromEntries(catalog.tracks.map((t) => [t.name, t.gridsize]));
+  $('#roundCount').textContent = rounds.length;
+  $('#roundList').innerHTML = rounds.length ? rounds.map((name, i) => `
+    <div class="row" draggable="true" data-i="${i}">
+      <span class="num">${i + 1}</span><span class="name">${esc(pretty(name))}</span>
+      <span class="meta">${sizes[name] ?? '?'}</span>
+      <button class="icon" data-move="-1" title="Move up" ${i === 0 ? 'disabled' : ''}>&#9650;</button>
+      <button class="icon" data-move="1" title="Move down" ${i === rounds.length - 1 ? 'disabled' : ''}>&#9660;</button>
+      <button class="icon" data-remove title="Remove">&#10005;</button>
+    </div>`).join('') : '<div class="empty">No rounds yet. Add tracks from the list.</div>';
+}
+$('#roundList').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-i]');
+  if (!row) return;
+  const i = Number(row.dataset.i), rounds = settings.championship.rounds;
+  if (e.target.dataset.remove !== undefined) rounds.splice(i, 1);
+  else if (e.target.dataset.move) {
+    const j = i + Number(e.target.dataset.move);
+    if (j < 0 || j >= rounds.length) return;
+    [rounds[i], rounds[j]] = [rounds[j], rounds[i]];
+  } else return;
+  renderRounds(); markDirty();
+});
+let dragFrom = null;
+$('#roundList').addEventListener('dragstart', (e) => { const r = e.target.closest('[data-i]'); dragFrom = Number(r.dataset.i); r.classList.add('dragging'); });
+$('#roundList').addEventListener('dragend', () => { dragFrom = null; renderRounds(); });
+$('#roundList').addEventListener('dragover', (e) => {
+  e.preventDefault();
+  $$('#roundList .over').forEach((r) => r.classList.remove('over'));
+  const r = e.target.closest('[data-i]'); if (r) r.classList.add('over');
+});
+$('#roundList').addEventListener('drop', (e) => {
+  e.preventDefault();
+  const r = e.target.closest('[data-i]');
+  if (!r || dragFrom === null) return;
+  const to = Number(r.dataset.i), rounds = settings.championship.rounds;
+  const [moved] = rounds.splice(dragFrom, 1);
+  rounds.splice(to, 0, moved);
+  dragFrom = null; renderRounds(); markDirty();
+});
+
+// ---- Scoring
+$('#scoringPreset').addEventListener('change', (e) => {
+  const preset = scoringSystems.find((s) => s.id === e.target.value);
+  settings.championship.scoring = JSON.parse(JSON.stringify(preset));
+  loadBindings(); renderDynamic(); markDirty();
+});
+$('#customPointsInput').addEventListener('input', (e) => {
+  settings.championship.scoring.points = e.target.value.split(/[,\s]+/).filter(Boolean).map(Number);
+  markCustomScoring(); renderDynamic(); markDirty();
+});
+function markCustomScoring() {
+  const sc = settings.championship.scoring;
+  if (sc.id === 'CUSTOM') return;
+  const preset = scoringSystems.find((s) => s.id === sc.id);
+  const same = preset && ['pole', 'fastest_lap', 'fastest_lap_top_n', 'lap_led', 'most_laps_led'].every((k) => preset[k] === sc[k]) && JSON.stringify(preset.points) === JSON.stringify(sc.points);
+  if (!same) { sc.id = 'CUSTOM'; sc.name = 'Custom'; }
+}
+
+// ---- Dynamic bits
+function renderDynamic() {
+  const c = settings.championship;
+  $('#classField').classList.toggle('hidden', c.car.mode !== 'class');
+  $('#vehicleField').classList.toggle('hidden', c.car.mode !== 'vehicle');
+  renderMulticlass();
+  $('#raceLenLabel').textContent = c.sessions.raceType === 'time' ? 'Race length (minutes)' : 'Race length (laps)';
+  $('#extraLapField').classList.toggle('hidden', c.sessions.raceType !== 'time');
+  // The server only gives AI the grid slots above the player limit
+  const aiSlots = c.grid.size - settings.server.maxPlayers;
+  $('#aiSlotsHint').textContent = !c.grid.fillWithAI ? 'No AI: empty grid slots stay empty.'
+    : aiSlots > 0 ? `AI drivers fill the grid: at least ${aiSlots} slot${aiSlots === 1 ? '' : 's'} (grid size minus max human players) are kept for AI.`
+    : 'No slots left for AI: lower Max human players below the grid size.';
+  $('#scoringPreset').value = c.scoring.id;
+  const isCustom = c.scoring.id === 'CUSTOM';
+  $('#customPoints').classList.toggle('hidden', !isCustom);
+  if (isCustom && document.activeElement !== $('#customPointsInput')) $('#customPointsInput').value = c.scoring.points.join(', ');
+  $('#pointsChips').innerHTML = c.scoring.points.map((p, i) => `<span class="chip">P${i + 1}: ${esc(p)}</span>`).join('') || '<span class="chip">none</span>';
+  renderTracks();
+  renderRandom();
+}
+
+function markDirty() {
+  const dirty = JSON.stringify(settings) !== savedJson;
+  $('#saveBtn').disabled = !dirty;
+  $('#dirty').classList.toggle('hidden', !dirty);
+  renderDraw();
+}
+
+// ---- Save & server control
+$('#saveBtn').addEventListener('click', async () => {
+  const r = await api('/api/settings', { settings });
+  if (!r.ok) { showMessages(r.errors, r.warnings); return; }
+  savedJson = JSON.stringify(settings);
+  markDirty();
+  await refreshState();
+  const notes = [];
+  if (lastState.pendingReset) notes.push('Tracks, scoring or classes changed: a new championship starts when the server next starts.');
+  if (lastState.server.running) notes.push('Restart the server to apply the changes.');
+  showMessages([], [...r.warnings, ...notes], 'Saved.');
+});
+
+async function serverAction(action, confirmText) {
+  if (JSON.stringify(settings) !== savedJson && action !== 'stop') { showMessages(['Save your changes first.']); return; }
+  if (confirmText && !confirm(confirmText)) return;
+  showMessages([], [], action === 'stop' ? 'Stopping...' : 'Starting...');
+  const r = await api('/api/server/' + action, {});
+  if (!r.ok) showMessages(r.errors || ['Failed']); else showMessages([], [], action === 'stop' ? 'Server stopped.' : 'Server started. It appears in the game\'s server browser once a player can see it.');
+  refreshState(); setTimeout(refreshLog, 1500);
+}
+$('#startBtn').addEventListener('click', () => serverAction('start'));
+$('#restartBtn').addEventListener('click', () => serverAction('restart', 'Restart the server? Players in a session will be disconnected and an unfinished race will not count.'));
+$('#stopBtn').addEventListener('click', () => serverAction('stop', 'Stop the server? Players will be disconnected and an unfinished race will not count.'));
+$('#resetBtn').addEventListener('click', async () => {
+  if (!confirm('Reset the championship? All points are cleared and it restarts from round 1.')) return;
+  const r = await api('/api/championship/reset', {});
+  if (!r.ok) showMessages(r.errors); else showMessages([], [], 'Championship reset.');
+  refreshState();
+});
+
+$('#clearHofBtn').addEventListener('click', async () => {
+  if (!confirm('Clear the hall of fame? Every champion is removed and nobody is the reigning champion any more. The current championship is kept.')) return;
+  const r = await api('/api/halloffame/clear', {});
+  if (!r.ok) showMessages(r.errors || [r.error]); else showMessages([], [], `Hall of fame cleared (${r.count} champion${r.count === 1 ? '' : 's'} removed).`);
+  refreshState();
+});
+
+// ---- Report export: fetched rather than linked, so an error shows as a message instead of a download
+async function exportReport(which) {
+  const res = await fetch('/api/export?which=' + which);
+  if (!res.ok) { showMessages([await res.text()]); return; }
+  const name = (/filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '') || [])[1] || 'championship-report.html';
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showMessages([], [], `Report downloaded: ${name}`);
+}
+$('#exportCurrentBtn').addEventListener('click', () => exportReport('current'));
+$('#exportLastBtn').addEventListener('click', () => exportReport('last'));
+
+// ---- State, standings, log
+async function refreshState() {
+  const s = await api('/api/state');
+  lastState = s;
+  const srv = s.server;
+  $('#srvDot').classList.toggle('on', srv.running);
+  $('#srvText').textContent = srv.running ? (srv.restartRequired ? 'Running (restart to apply saved changes)' : 'Server running') : 'Server stopped';
+  $('#startBtn').classList.toggle('hidden', srv.running);
+  $('#stopBtn').classList.toggle('hidden', !srv.running);
+  $('#restartBtn').classList.toggle('hidden', !srv.running);
+  renderStandings(s.championship);
+  renderDraw();
+}
+
+// Classes in display order: the championship's classes, then any other class found in the data
+function classOrder(found) {
+  const car = settings.championship.car;
+  const list = car.mode === 'multiclass' ? [...car.vehicleClasses] : [];
+  for (const name of [...new Set(found.filter(Boolean))].sort()) if (!list.includes(name)) list.push(name);
+  return list.filter((name) => found.includes(name));
+}
+const classChip = (name, label) => `<span class="chip">${esc(label || classLabel(name))}</span>`;
+
+function renderStandings(ch) {
+  const lf = !ch.error && ch.lastFinished;
+  $('#exportLastBtn').disabled = !lf;
+  $('#exportLastHint').textContent = lf ? `${lf.name}${lf.finishedAt ? ', finished ' + new Date(lf.finishedAt * 1000).toLocaleDateString() : ''}`
+    : 'A finished championship is kept from the next one that ends.';
+  if (ch.error) { $('#standings').innerHTML = `<div class="empty">${esc(ch.error)}</div>`; return; }
+  // The rounds list, or the current random draw
+  const rounds = ch.tracks || [];
+  // Hall of fame, oldest first. The reigning champions are the entries of the last finished championship:
+  // one, or one per class in a multiclass championship (they share finished_at).
+  const champs = ch.champions || [];
+  const last = champs[champs.length - 1];
+  let firstReigning = champs.length;
+  while (last && firstReigning > 0 && champs[firstReigning - 1].finished_at === last.finished_at && champs[firstReigning - 1].championship === last.championship) firstReigning--;
+  const reigning = champs.slice(firstReigning);
+  const sameDriver = (c, key, name) => !!c && (c.key ? c.key === key : c.name === name);
+  const titles = (c) => champs.filter((x) => (c.key ? x.key === c.key : !x.key && x.name === c.name)).length;
+  const when = (c) => c.finished_at ? ` <span style="color:var(--muted)">on ${new Date(c.finished_at * 1000).toLocaleDateString()}</span>` : '';
+
+  // Last championship's champion(s); older data files only have last_champion
+  const lc = reigning.length ? null : ch.lastChampion;
+  $('#championPanel').classList.toggle('hidden', !reigning.length && !lc);
+  if (reigning.length > 1 || (reigning[0] && reigning[0].class)) {
+    $('#championText').innerHTML = `The last championship (${esc(last.championship || '')})${when(last)}: ` +
+      reigning.map((c) => `<strong>${esc(c.name)}</strong> ${c.class ? classChip(c.class, c.class_label) : ''} ${fmtPts(c.points || 0)} pts`).join(' &nbsp;·&nbsp; ');
+  } else {
+    const c = reigning[0] || lc;
+    if (c) $('#championText').innerHTML = `<strong>${esc(c.name)}</strong> won the last championship (${esc(c.championship)}) with ${fmtPts(c.points)} points` + when(c);
+  }
+  const next = rounds[ch.round - 1];
+  $('#standingsTitle').textContent = rounds.length ? `Standings — next: round ${ch.round} of ${rounds.length}${next ? ' (' + pretty(next) + ')' : ''}` : 'Standings — tracks not drawn yet';
+
+  const anyClass = champs.some((c) => c.class);
+  $('#hallOfFame').innerHTML = champs.length ? `<table><thead><tr><th>#</th><th>Champion</th>${anyClass ? '<th>Class</th>' : ''}<th class="r">Points</th><th>Rookie of the championship</th><th>Date</th></tr></thead><tbody>` +
+    champs.map((c, i) => ({ c, i })).reverse().map(({ c, i }) => `<tr><td>${i + 1}</td><td><strong>${esc(c.name)}</strong>${titles(c) > 1 ? ` <span class="chip">${titles(c)} titles</span>` : ''}</td>
+      ${anyClass ? `<td>${c.class ? esc(c.class_label || classLabel(c.class)) : '<span style="color:var(--muted)">-</span>'}</td>` : ''}
+      <td class="r">${c.points != null ? fmtPts(c.points) : '-'}</td><td>${c.rookie ? `${esc(c.rookie.name)} <span style="color:var(--muted)">(P${c.rookie.position}, ${fmtPts(c.rookie.points)} pts)</span>` : '<span style="color:var(--muted)">-</span>'}</td>
+      <td style="color:var(--muted)">${c.finished_at ? new Date(c.finished_at * 1000).toLocaleDateString() : ''}</td></tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">No champion yet.</div>';
+
+  // Standings: one table, or one per class (positions count within the class)
+  // Fixed column widths, so the tables of several classes line up
+  const table = (list) => `<table style="table-layout:fixed"><thead><tr><th style="width:60px">Pos</th><th>Driver</th><th class="r" style="width:90px">Wins</th><th class="r" style="width:90px">Podiums</th><th class="r" style="width:90px">Points</th></tr></thead><tbody>` +
+    list.map((d, i) => {
+      const driver = d.driver || d.key;
+      return `<tr class="${i === 0 ? 'leader' : ''}"><td>${i + 1}</td><td>${esc(d.name)}${driver.startsWith('ai:') ? ' <span class="chip">AI</span>' : ''}${reigning.some((c) => sameDriver(c, driver, d.name)) ? ' <span class="chip" title="Reigning champion">Champion</span>' : ''}</td>
+      <td class="r">${d.finishes.filter((p) => p === 1).length}</td><td class="r">${d.finishes.filter((p) => p <= 3).length}</td><td class="r"><strong>${fmtPts(d.points)}</strong></td></tr>`;
+    }).join('') + '</tbody></table>';
+  const classes = classOrder(ch.standings.map((d) => d.class));
+  $('#standings').innerHTML = !ch.standings.length ? '<div class="empty">No races scored yet in this championship.</div>'
+    : classes.length ? classes.map((cls) => `<h3 style="font-size:14px;margin:14px 0 4px">${esc(classLabel(cls))}</h3>` + table(ch.standings.filter((d) => d.class === cls))).join('')
+    : table(ch.standings);
+
+  const resultRows = (list) => list.slice(0, 10).map((r) => `<tr><td style="width:50px">P${r.position}</td><td>${esc(r.name)}${r.state !== 'Finished' ? ` <span class="chip">${esc(r.state)}</span>` : ''}</td><td class="r">+${fmtPts(r.points)}</td></tr>`).join('');
+  $('#history').innerHTML = ch.history.length ? ch.history.map((h) => {
+    const results = h.results || [];
+    const hc = classOrder(results.map((r) => r.class));
+    const body = hc.length
+      ? hc.map((cls) => `<tr><td colspan="3" style="padding-top:10px">${classChip(cls)}</td></tr>` + resultRows(results.filter((r) => r.class === cls))).join('')
+      : resultRows(results);
+    return `<div style="margin-bottom:14px"><strong>Round ${h.round}: ${esc(h.track)}</strong>${h.skipped ? ' <span class="chip">Skipped by the host</span>' : ''}
+      <table style="margin-top:6px"><tbody>${body}</tbody></table></div>`;
+  }).join('') : '<div class="empty">No completed rounds yet.</div>';
+}
+
+async function refreshLog() {
+  const r = await api('/api/log');
+  const el = $('#log');
+  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+  el.textContent = r.lines.length ? r.lines.join('\n') : 'No output yet. Start the server to see its log here.';
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+(async function init() {
+  const c = await api('/api/catalog');
+  catalog = c.catalog; scoringSystems = c.scoringSystems;
+  fillSelects();
+  const s = await api('/api/state');
+  settings = s.settings;
+  savedJson = JSON.stringify(settings);
+  loadBindings(); renderRounds(); renderDynamic(); markDirty();
+  await refreshState();
+  if (s.validation.errors.length || s.validation.warnings.length) showMessages(s.validation.errors, s.validation.warnings);
+  setInterval(refreshState, 5000);
+  setInterval(() => { if (!$('section[data-page=log]').classList.contains('hidden')) refreshLog(); }, 3000);
+})();
+</script>
+</body>
+</html>

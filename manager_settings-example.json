@@ -1,0 +1,106 @@
+{
+  "settings": {
+    "server": {
+      "name": "AMS2 Mini Championship",
+      "password": "",
+      "maxPlayers": 16,
+      "steamPort": 8766,
+      "hostPort": 27015,
+      "queryPort": 27016,
+      "secure": true
+    },
+    "trackTags": {},
+    "championship": {
+      "name": "AMS2 Mini Championship",
+      "trackMode": "fixed",
+      "rounds": [
+        "Interlagos_GP",
+        "Imola_GP_2018",
+        "Silverstone_GP"
+      ],
+      "random": {
+        "count": 6,
+        "trackTypes": null,
+        "excluded": []
+      },
+      "car": {
+        "mode": "class",
+        "vehicleClass": "F-Ultimate_Gen2",
+        "vehicleClasses": [],
+        "vehicle": ""
+      },
+      "sessions": {
+        "practice": 0,
+        "qualify": 10,
+        "qualifyLapLimit": 0,
+        "raceType": "laps",
+        "raceLength": 10,
+        "raceExtraLap": false
+      },
+      "grid": {
+        "size": 20,
+        "fillWithAI": true,
+        "aiDifficulty": 100
+      },
+      "rules": {
+        "damage": "VISUAL_ONLY",
+        "tireWear": "STANDARD",
+        "fuelUsage": "STANDARD",
+        "penalties": "FULL",
+        "trackLimitWarnings": 3,
+        "pitSpeedLimit": 80,
+        "weather": "Clear",
+        "pitControl": "Auto",
+        "raceStart": "Wait",
+        "hour": 14,
+        "abs": true,
+        "tcs": true,
+        "sc": true,
+        "customSetups": true
+      },
+      "scoring": {
+        "pole": 0,
+        "fastest_lap": 0,
+        "fastest_lap_top_n": 0,
+        "lap_led": 0,
+        "most_laps_led": 0,
+        "id": "F1_2010",
+        "name": "Formula 1 (2010-2018, 2025+)",
+        "points": [
+          25,
+          18,
+          15,
+          12,
+          10,
+          8,
+          6,
+          4,
+          2,
+          1
+        ]
+      },
+      "options": {
+        "include_ai": true,
+        "points_for_non_finishers": false,
+        "top_n": 10,
+        "broadcast_race_results": true,
+        "broadcast_standings": true,
+        "clear_chat_after_race": true,
+        "clear_chat_lines": 20,
+        "clear_chat_text": ".",
+        "lock_settings": true,
+        "send_status_on_join": true,
+        "chat_commands": true,
+        "no_chat": false,
+        "host_skip": false,
+        "host_skip_practice": false,
+        "announce_host_change": true,
+        "champion_tag": true,
+        "announce_champions": true,
+        "rookie_award": true
+      }
+    }
+  },
+  "pendingReset": false,
+  "appliedIdentity": null
+}
