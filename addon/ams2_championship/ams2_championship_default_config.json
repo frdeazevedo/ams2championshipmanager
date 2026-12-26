@@ -77,7 +77,7 @@ config : {
 	// RaceLength is laps, or minutes when the TIMED_RACE flag is set.
 	"default" : {
 		// GridSize counts players and AI. With FILL_SESSION_WITH_AI the server gives AI the slots above MaxPlayers,
-		// so MaxPlayers must be lower than GridSize for AI to appear. Both only apply from the next session.
+		// so MaxPlayers must be lower than GridSize for AI to appear. For no AI, remove the flag and make them equal. Both only apply from the next session.
 		"GridSize" : 20,
 		"MaxPlayers" : 16,
 		"OpponentDifficulty" : 100,

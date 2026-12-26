@@ -786,7 +786,7 @@ function renderDynamic() {
   $('#extraLapField').classList.toggle('hidden', c.sessions.raceType !== 'time');
   // The server only gives AI the grid slots above the player limit
   const aiSlots = c.grid.size - settings.server.maxPlayers;
-  $('#aiSlotsHint').textContent = !c.grid.fillWithAI ? 'No AI: empty grid slots stay empty.'
+  $('#aiSlotsHint').textContent = !c.grid.fillWithAI ? `No AI: up to ${Math.min(c.grid.size, settings.server.maxPlayers)} human players can race (the lower of grid size and max human players).`
     : aiSlots > 0 ? `AI drivers fill the grid: at least ${aiSlots} slot${aiSlots === 1 ? '' : 's'} (grid size minus max human players) are kept for AI.`
     : 'No slots left for AI: lower Max human players below the grid size.';
   $('#scoringPreset').value = c.scoring.id;

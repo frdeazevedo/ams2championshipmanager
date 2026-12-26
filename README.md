@@ -78,7 +78,7 @@ git archive --format=zip --prefix=championship_manager/ -o championship_manager-
 
    **Weather**: practice, qualifying and the race each have their own weather. For each one, choose *Real weather*, or 1 to 4 *weather slots* (clear, clouds, rain, storm, fog, random...) that the session moves through in order. With 2 or more slots, *Weather progression* sets how fast: *Sync to race*, real time, or 2x-60x. *Use the race weather for every session* copies the race's weather to the other two.
 
-   **AI drivers**: the grid size counts players and AI together. With *Fill empty grid slots with AI* on, the server gives AI only the slots above *Max human players*, so that number must be lower than the grid size (for example grid 20 with 16 human players). The manager refuses to start the server otherwise. *AI difficulty* uses the game's own scale, 80-120 (default 100); the server documentation says 0-100, but the game uses the number as it is.
+   **AI drivers**: the grid size counts players and AI together. With *Fill empty grid slots with AI* on, the server gives AI only the slots above *Max human players*, so that number must be lower than the grid size (for example grid 20 with 16 human players). The manager refuses to start the server otherwise. With it off, the grid is limited to *Max human players*, because the server would give any slots above that number to AI. *AI difficulty* uses the game's own scale, 80-120 (default 100); the server documentation says 0-100, but the game uses the number as it is.
 
    A fresh install starts with Formula Ultimate Hybrid Gen3 (`F-Ultimate_Gen2`) at Interlagos, Imola and Silverstone.
    - **Scoring**: pick a preset or enter your own points, plus any bonuses.
