@@ -241,13 +241,6 @@
         <label class="f">Penalties<select data-bind="championship.rules.penalties" data-enum="penalties"></select></label>
         <label class="f">Track limit warnings (0-5)<input type="number" min="0" max="5" data-bind="championship.rules.trackLimitWarnings" data-num></label>
         <label class="f">Pit speed limit (40-120 km/h)<input type="number" min="40" max="120" step="5" data-bind="championship.rules.pitSpeedLimit" data-num></label>
-        <label class="f">Weather
-          <select data-bind="championship.rules.weather">
-            <option value="Clear">Clear</option>
-            <option value="Random">Random</option>
-            <option value="Real">Real weather</option>
-          </select>
-        </label>
         <label class="f">Pit stops
           <select data-bind="championship.rules.pitControl">
             <option value="Auto">Automatic</option>
@@ -268,6 +261,12 @@
         <label class="c"><input type="checkbox" data-bind="championship.rules.sc"> Stability control allowed</label>
         <label class="c"><input type="checkbox" data-bind="championship.rules.customSetups"> Custom car setups allowed</label>
       </div>
+    </div>
+    <div class="panel">
+      <h2>Weather</h2>
+      <p class="hint">Each session has its own weather. With 2 or more slots, the weather moves from one slot to the next during the session.</p>
+      <div id="weatherSessions"></div>
+      <button class="btn" id="weatherCopy" style="margin-top:14px">Use the race weather for every session</button>
     </div>
   </section>
 
@@ -399,7 +398,7 @@
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-let catalog, scoringSystems, settings, savedJson, lastState;
+let catalog, scoringSystems, maxWeatherSlots, weatherProgressions, settings, savedJson, lastState;
 
 const pretty = (name) => name.replace(/_/g, ' ');
 const get = (obj, path) => path.split('.').reduce((o, k) => o[k], obj);
@@ -427,6 +426,16 @@ $('#tabs').addEventListener('click', (e) => {
 });
 
 // ---- Binding
+// Wear multipliers from least to most; the server lists them in another order
+const MULTIPLIERS = { OFF: 'Off', STANDARD: 'Standard (1x)', X2: '2x', X3: '3x', X4: '4x', X5: '5x' };
+function enumOptions(name) {
+  const keys = Object.keys(catalog.enums[name]);
+  if (name === 'tire_wear' || name === 'fuel_usage') {
+    const order = Object.keys(MULTIPLIERS);
+    return keys.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((k) => [k, MULTIPLIERS[k] || pretty(k)]);
+  }
+  return keys.map((k) => [k, pretty(k).replace('PERFORMANCEIMPACTING', 'PERFORMANCE IMPACTING')]);
+}
 function fillSelects() {
   $('#classSelect').innerHTML = [...catalog.vehicle_classes].sort((a, b) => a.translated_name.localeCompare(b.translated_name))
     .map((c) => `<option value="${esc(c.name)}">${esc(c.translated_name)}</option>`).join('');
@@ -436,8 +445,9 @@ function fillSelects() {
   $('#vehicleSelect').innerHTML = Object.keys(byClass).sort((a, b) => (className[a] || a).localeCompare(className[b] || b))
     .map((cls) => `<optgroup label="${esc(className[cls] || cls)}">${byClass[cls].sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('')}</optgroup>`).join('');
   for (const sel of $$('select[data-enum]')) {
-    sel.innerHTML = Object.keys(catalog.enums[sel.dataset.enum]).map((k) => `<option value="${esc(k)}">${esc(pretty(k).replace('PERFORMANCEIMPACTING', 'PERFORMANCE IMPACTING'))}</option>`).join('');
+    sel.innerHTML = enumOptions(sel.dataset.enum).map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('');
   }
+  fillWeather();
   $('#qLapLimit').innerHTML = '<option value="0">No lap limit</option>' + Array.from({ length: 13 }, (_, i) => `<option value="${i + 3}">${i + 3} laps</option>`).join('');
   $('#scoringPreset').innerHTML = scoringSystems.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
 }
@@ -461,6 +471,62 @@ function onInput(e) {
   renderDynamic();
   markDirty();
 }
+
+// ---- Weather slots
+// FogWithRain -> Fog with rain
+const weatherName = (name) => { const s = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const WEATHER_SESSIONS = { practice: 'Practice', qualify: 'Qualifying', race: 'Race' };
+function fillWeather() {
+  const counts = Array.from({ length: maxWeatherSlots }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  const speeds = weatherProgressions.map((p) => `<option value="${p}">${p === 0 ? 'Sync to race' : p === 1 ? 'Real time' : p + 'x'}</option>`).join('');
+  $('#weatherSessions').innerHTML = Object.entries(WEATHER_SESSIONS).map(([key, label], i) => `
+    <div data-wsession="${key}"${i ? ' style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"' : ''}>
+      <div style="font-weight:600;margin-bottom:8px">${label} <span class="tag wskipped">Session skipped (length 0)</span></div>
+      <div class="fields">
+        <label class="f">Weather<select data-bind="championship.rules.weather.${key}.mode"><option value="Slots">Weather slots</option><option value="Real">Real weather</option></select></label>
+        <label class="f wcountField">Number of slots<select class="wcount">${counts}</select></label>
+        <label class="f wspeedField">Weather progression<select data-bind="championship.rules.weather.${key}.progression" data-num>${speeds}</select></label>
+      </div>
+      <div class="fields wslots" style="margin-top:12px"></div>
+    </div>`).join('');
+}
+function renderWeather() {
+  const c = settings.championship;
+  for (const el of $$('[data-wsession]')) {
+    const key = el.dataset.wsession;
+    const { mode, slots } = c.rules.weather[key];
+    const real = mode === 'Real';
+    $('.wskipped', el).classList.toggle('hidden', key === 'race' || c.sessions[key] > 0);
+    $('.wcountField', el).classList.toggle('hidden', real);
+    $('.wslots', el).classList.toggle('hidden', real);
+    // The server ignores the progression with a single slot
+    $('.wspeedField', el).classList.toggle('hidden', real || slots.length < 2);
+    $('.wcount', el).value = slots.length;
+    // Rebuild only when the number of slots changes, so a select being used keeps its focus
+    const box = $('.wslots', el);
+    if (box.children.length !== slots.length) {
+      const options = Object.keys(catalog.enums.weather).map((k) => `<option value="${esc(k)}">${esc(weatherName(k))}</option>`).join('');
+      box.innerHTML = slots.map((_, i) => `<label class="f">Slot ${i + 1}<select data-wslot="${i}">${options}</select></label>`).join('');
+    }
+    slots.forEach((name, i) => { $(`[data-wslot="${i}"]`, box).value = name; });
+  }
+}
+$('#weatherSessions').addEventListener('change', (e) => {
+  const { slots } = settings.championship.rules.weather[e.target.closest('[data-wsession]').dataset.wsession];
+  if (e.target.classList.contains('wcount')) {
+    const count = Number(e.target.value);
+    while (slots.length < count) slots.push(slots[slots.length - 1]);
+    slots.length = count;
+  } else if (e.target.dataset.wslot !== undefined) {
+    slots[Number(e.target.dataset.wslot)] = e.target.value;
+  } else return;
+  renderWeather(); markDirty();
+});
+$('#weatherCopy').addEventListener('click', () => {
+  const weather = settings.championship.rules.weather;
+  for (const key of ['practice', 'qualify']) weather[key] = structuredClone(weather.race);
+  loadBindings(); renderWeather(); markDirty();
+});
 
 // ---- Multiclass
 const MAX_CLASSES = 10;
@@ -715,6 +781,7 @@ function renderDynamic() {
   $('#classField').classList.toggle('hidden', c.car.mode !== 'class');
   $('#vehicleField').classList.toggle('hidden', c.car.mode !== 'vehicle');
   renderMulticlass();
+  renderWeather();
   $('#raceLenLabel').textContent = c.sessions.raceType === 'time' ? 'Race length (minutes)' : 'Race length (laps)';
   $('#extraLapField').classList.toggle('hidden', c.sessions.raceType !== 'time');
   // The server only gives AI the grid slots above the player limit
@@ -888,7 +955,7 @@ async function refreshLog() {
 
 (async function init() {
   const c = await api('/api/catalog');
-  catalog = c.catalog; scoringSystems = c.scoringSystems;
+  catalog = c.catalog; scoringSystems = c.scoringSystems; maxWeatherSlots = c.maxWeatherSlots; weatherProgressions = c.weatherProgressions;
   fillSelects();
   const s = await api('/api/state');
   settings = s.settings;

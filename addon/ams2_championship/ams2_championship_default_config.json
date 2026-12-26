@@ -106,19 +106,23 @@ config : {
 		// Pit stops: "Auto" or "Manual".
 		"ManualPitStops" : "Auto",
 
-		// Weather: WeatherSlots 1 with a template ("Clear", "Random", ...) in the slots, or WeatherSlots 0 for real weather.
+		// Weather: WeatherSlots 1-4 with a template ("Clear", "Rain", "Random", ...) in each slot, or WeatherSlots 0 for real weather.
+		// WeatherProgression is the speed from slot to slot: 0 = sync to race, 1 = real time, or 2, 5, 10, 15, 20, 25, 30, 40, 50, 60.
 		"PracticeWeatherSlots" : 1,
+		"PracticeWeatherProgression" : 0,
 		"PracticeWeatherSlot1" : "Clear",
 		"PracticeWeatherSlot2" : "Clear",
 		"PracticeWeatherSlot3" : "Clear",
 		"PracticeWeatherSlot4" : "Clear",
 		"QualifyWeatherSlots" : 1,
+		"QualifyWeatherProgression" : 0,
 		"QualifyWeatherSlot1" : "Clear",
 		"QualifyWeatherSlot2" : "Clear",
 		"QualifyWeatherSlot3" : "Clear",
 		"QualifyWeatherSlot4" : "Clear",
 		"RaceDateHour" : 14,
 		"RaceWeatherSlots" : 1,
+		"RaceWeatherProgression" : 0,
 		"RaceWeatherSlot1" : "Clear",
 		"RaceWeatherSlot2" : "Clear",
 		"RaceWeatherSlot3" : "Clear",

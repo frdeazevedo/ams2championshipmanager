@@ -49,8 +49,7 @@ function loadSettings() {
   for (const k of ['car', 'sessions', 'grid', 'rules', 'scoring', 'options', 'random']) {
     settings.championship[k] = { ...defaults.championship[k], ...stored.settings.championship[k] };
   }
-  // Older versions offered every weather template; only Clear, Random and Real remain
-  if (!gen.WEATHER_MODES.includes(settings.championship.rules.weather)) settings.championship.rules.weather = 'Clear';
+  gen.migrateWeather(settings.championship.rules, catalog);
   // Older versions used 0-100 for AI difficulty; the game's range is 80-120
   const ai = Number(settings.championship.grid.aiDifficulty);
   settings.championship.grid.aiDifficulty = Math.min(gen.AI_DIFFICULTY_MAX, Math.max(gen.AI_DIFFICULTY_MIN, Number.isFinite(ai) ? Math.round(ai) : 100));
@@ -354,7 +353,7 @@ async function apiState() {
 
 async function handleApi(req, res, body) {
   const url = req.url.split('?')[0];
-  if (req.method === 'GET' && url === '/api/catalog') return { catalog, scoringSystems: SCORING_SYSTEMS };
+  if (req.method === 'GET' && url === '/api/catalog') return { catalog, scoringSystems: SCORING_SYSTEMS, maxWeatherSlots: gen.MAX_WEATHER_SLOTS, weatherProgressions: gen.WEATHER_PROGRESSIONS };
   if (req.method === 'GET' && url === '/api/state') return apiState();
   if (req.method === 'GET' && url === '/api/log') return { lines: logLines.slice(-200) };
 

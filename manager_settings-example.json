@@ -49,7 +49,29 @@
         "penalties": "FULL",
         "trackLimitWarnings": 3,
         "pitSpeedLimit": 80,
-        "weather": "Clear",
+        "weather": {
+          "practice": {
+            "mode": "Slots",
+            "slots": [
+              "Clear"
+            ],
+            "progression": 0
+          },
+          "qualify": {
+            "mode": "Slots",
+            "slots": [
+              "Clear"
+            ],
+            "progression": 0
+          },
+          "race": {
+            "mode": "Slots",
+            "slots": [
+              "Clear"
+            ],
+            "progression": 0
+          }
+        },
         "pitControl": "Auto",
         "raceStart": "Wait",
         "hour": 14,
